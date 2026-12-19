@@ -23,6 +23,7 @@ router.use(autoSync);
   "demo/routes",
   "database/routes",
   "cestino/routes",
+  "assistente/routes",
 ].forEach((m) => router.use(require("./" + m)));
 
 router.use(notFound);
