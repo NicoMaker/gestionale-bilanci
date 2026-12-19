@@ -472,9 +472,7 @@ function elencoFiltrato(t, anno) {
     sel = sel.filter((x) => !x.vuoto && x.r.rating === rating.toUpperCase());
     desc = `clienti con rating ${rating.toUpperCase()}`;
   } else if (A_RISCHIO_RE.test(t)) {
-    sel = sel.filter(
-      (x) => !x.vuoto && RATING_RISCHIO.has(x.r.rating ?? null),
-    );
+    sel = sel.filter((x) => !x.vuoto && RATING_RISCHIO.has(x.r.rating ?? null));
     desc = "clienti a rischio (rating BB, B, CCC o n.d. sotto CCC)";
   }
   if (/\b(in perdita|con perdita|perdita)\b/.test(t)) {
@@ -769,14 +767,12 @@ function analizza(testo, ctx = {}) {
       reply: `Nel cestino ci sono ${el.length} elementi (restano 15 giorni).`,
       result: {
         label: "Cestino",
-        rows: el
-          .slice(0, 50)
-          .map((e) => ({
-            elemento: e.etichetta,
-            tipo: e.tipo,
-            cliente: e.cliente_nome || "—",
-            scade: String(e.scade_il || "").slice(0, 10),
-          })),
+        rows: el.slice(0, 50).map((e) => ({
+          elemento: e.etichetta,
+          tipo: e.tipo,
+          cliente: e.cliente_nome || "—",
+          scade: String(e.scade_il || "").slice(0, 10),
+        })),
         page: "cestino",
       },
       apri: [bottone("cestino", null, null, "Apri Cestino")],
@@ -822,15 +818,13 @@ function analizza(testo, ctx = {}) {
       reply: `${nCli(rows.length)} con qualcosa da completare. Tocca una riga per vedere cosa.`,
       result: {
         label: "Clienti con dati mancanti",
-        rows: rows
-          .slice(0, 100)
-          .map((x) => ({
-            cliente: x.c.ragione_sociale,
-            da_completare: x.m.length,
-            primo: x.m[0].cosa,
-            _clienteId: x.c.id,
-            _anno: x.m[0].anno,
-          })),
+        rows: rows.slice(0, 100).map((x) => ({
+          cliente: x.c.ragione_sociale,
+          da_completare: x.m.length,
+          primo: x.m[0].cosa,
+          _clienteId: x.c.id,
+          _anno: x.m[0].anno,
+        })),
         page: "clienti",
       },
       apri: [bottone("clienti", null, null, "Apri Clienti")],

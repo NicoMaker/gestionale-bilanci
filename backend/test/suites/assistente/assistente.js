@@ -94,21 +94,18 @@ module.exports = async function ({ demo: demoIniziale }) {
         }
         assert.match(r.result.label, /a rischio/i, f);
         assert.ok(
-          r.result.rows.every((x) => ["BB", "B", "CCC", "n.d."].includes(x.rating)),
+          r.result.rows.every((x) =>
+            ["BB", "B", "CCC", "n.d."].includes(x.rating),
+          ),
           f + " → " + JSON.stringify(r.result.rows.map((x) => x.rating)),
         );
       }
     },
   );
-  await t(
-    "assistente: filtri su senza P.IVA e riepilogo studio",
-    async () => {
-      assert.ok((await chiedi("Clienti senza partita IVA")).reply.length > 0);
-      assert.ok(
-        (await chiedi("Riepilogo dello studio")).result.rows.length >= 8,
-      );
-    },
-  );
+  await t("assistente: filtri su senza P.IVA e riepilogo studio", async () => {
+    assert.ok((await chiedi("Clienti senza partita IVA")).reply.length > 0);
+    assert.ok((await chiedi("Riepilogo dello studio")).result.rows.length >= 8);
+  });
   await t(
     "assistente: scheda cliente e «cosa manca» con pulsanti sulle pagine",
     async () => {
