@@ -162,6 +162,12 @@ const METRICHE = [
 // i più specifici prima (ebitda prima di ebit, margine di tesoreria prima di altri)
 METRICHE.sort((a, b) => 0);
 
+/* «clienti a rischio» in tutte le formulazioni usuali (il testo è già normalizzato: minuscolo, senza accenti) */
+const A_RISCHIO_RE =
+  /\b(a rischio|rischios\w*|(?:ad )?alto rischio|rischio (?:alto|elevato)|critic\w+|in difficolta|rating (?:basso|bassi|peggior\w+|scadent\w*)|peggiori rating)\b/;
+/* rating da considerare a rischio; null = punteggio sotto 6, cioè peggio di CCC (mostrato «n.d.») */
+const RATING_RISCHIO = new Set(["BB", "B", "CCC", null]);
+
 const nCli = (n) => (n === 1 ? "1 cliente" : `${n} clienti`);
 const annoCorrente = () => new Date().getFullYear();
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -465,13 +471,11 @@ function elencoFiltrato(t, anno) {
   if (rating) {
     sel = sel.filter((x) => !x.vuoto && x.r.rating === rating.toUpperCase());
     desc = `clienti con rating ${rating.toUpperCase()}`;
-  } else if (
-    /\b(a rischio|rischiosi|rating basso|rating peggior\w+)\b/.test(t)
-  ) {
+  } else if (A_RISCHIO_RE.test(t)) {
     sel = sel.filter(
-      (x) => !x.vuoto && ["BB", "B", "CCC"].includes(x.r.rating),
+      (x) => !x.vuoto && RATING_RISCHIO.has(x.r.rating ?? null),
     );
-    desc = "clienti a rischio (rating BB, B o CCC)";
+    desc = "clienti a rischio (rating BB, B, CCC o n.d. sotto CCC)";
   }
   if (/\b(in perdita|con perdita|perdita)\b/.test(t)) {
     sel = sel.filter((x) => !x.vuoto && x.r.utile < 0);
@@ -495,15 +499,18 @@ function elencoFiltrato(t, anno) {
     esercizio: x.r ? x.r.anno : "—",
     ricavi: x.vuoto ? "—" : euro(x.r.ricavi),
     utile: x.vuoto ? "—" : euro(x.r.utile),
-    rating: x.vuoto ? "n.d." : x.r.rating,
+    rating: x.vuoto ? "n.d." : x.r.rating || "n.d.",
     _clienteId: x.c.id,
     _anno: x.r ? x.r.anno : null,
   }));
+  // nessuna riga: solo il messaggio e il pulsante, senza una tabella vuota
   return {
     reply: rows.length
       ? `${cap(desc)}: ${rows.length} trovati.`
       : `Nessun risultato per «${desc}».`,
-    result: { label: cap(desc), rows: rows.slice(0, 100), page: "clienti" },
+    result: rows.length
+      ? { label: cap(desc), rows: rows.slice(0, 100), page: "clienti" }
+      : undefined,
     apri: [bottone("clienti", null, null, "Apri Clienti")],
   };
 }
@@ -779,7 +786,9 @@ function analizza(testo, ctx = {}) {
   // clienti nominati
   const nominati = D.trovaClienti(orig);
   const pag = pagina(t);
-  const metrica = METRICHE.find((m) => m.re.test(t));
+  // «clienti in perdita» è un filtro sull'elenco, non la metrica «utile»
+  const tMetrica = t.replace(/\b(in|con) perdit\w+\b/g, " ");
+  const metrica = METRICHE.find((m) => m.re.test(tMetrica));
   const verboApri =
     /^(apri|vai|mostra|portami|visualizza|fammi vedere|fai vedere)\b|\b(apri|vai a|vai alla|vai al|portami)\b/.test(
       t,
@@ -962,7 +971,8 @@ function analizza(testo, ctx = {}) {
   if (
     /\bclient\w*\b/.test(t) ||
     /\brating\s+(aaa|aa|a|bbb|bb|b|ccc)\b/.test(t) ||
-    /\b(a rischio|in perdita|non quadra)\b/.test(t)
+    A_RISCHIO_RE.test(t) ||
+    /\b(in perdita|non quadra)\b/.test(t)
   )
     return elencoFiltrato(t, anno);
 

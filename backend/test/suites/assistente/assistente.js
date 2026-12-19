@@ -62,10 +62,47 @@ module.exports = async function ({ demo: demoIniziale }) {
   await t(
     "assistente: filtri sullo studio (rating, perdita, senza P.IVA)",
     async () => {
-      assert.ok(
-        (await chiedi("Clienti con rating AAA")).result !== undefined || true,
-      );
-      assert.ok((await chiedi("Clienti in perdita")).reply.length > 0);
+      const aaa = await chiedi("Clienti con rating AAA");
+      assert.ok(aaa.reply.length > 0);
+      if (aaa.result)
+        assert.ok(aaa.result.rows.every((x) => x.rating === "AAA"));
+      const perdita = await chiedi("Clienti in perdita");
+      assert.ok(perdita.reply.length > 0);
+      // è un filtro sull'elenco, non la classifica della metrica «utile»
+      assert.ok(!perdita.result || /perdita/i.test(perdita.result.label));
+      assert.ok(!/classifica/i.test((perdita.result || {}).label || ""));
+    },
+  );
+  await t(
+    "assistente: «clienti a rischio» in tutte le formulazioni, con rating n.d. incluso",
+    async () => {
+      const frasi = [
+        "Clienti a rischio",
+        "quelli a rischio",
+        "mostra i clienti a rischio",
+        "clienti ad alto rischio",
+        "clienti con rischio alto",
+        "clienti critici",
+        "clienti rischiosi",
+      ];
+      for (const f of frasi) {
+        const r = await chiedi(f);
+        // niente tabella vuota né elenco non filtrato: o righe a rischio o solo il messaggio
+        if (!r.result) {
+          assert.match(r.reply, /Nessun risultato/, f);
+          continue;
+        }
+        assert.match(r.result.label, /a rischio/i, f);
+        assert.ok(
+          r.result.rows.every((x) => ["BB", "B", "CCC", "n.d."].includes(x.rating)),
+          f + " → " + JSON.stringify(r.result.rows.map((x) => x.rating)),
+        );
+      }
+    },
+  );
+  await t(
+    "assistente: filtri su senza P.IVA e riepilogo studio",
+    async () => {
       assert.ok((await chiedi("Clienti senza partita IVA")).reply.length > 0);
       assert.ok(
         (await chiedi("Riepilogo dello studio")).result.rows.length >= 8,
