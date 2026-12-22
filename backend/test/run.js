@@ -28,6 +28,7 @@ const SUITES = [
   "clienti/elimina-multiplo",
   "clienti/un-solo-dato",
   "dati/tempo-reale",
+  "assistente/assistente",
 ];
 
 (async () => {
