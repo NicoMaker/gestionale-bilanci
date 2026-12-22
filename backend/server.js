@@ -6,7 +6,6 @@ const cestino = require("./src/modules/cestino/service");
 const { getLocalIP, getPublicIP } = require("./src/core/network");
 const realtime = require("./src/core/realtime");
 
-
 /* banner = true solo all'avvio da riga di comando (nei test non si interroga la rete). */
 async function start({ banner = false } = {}) {
   await db.init();
